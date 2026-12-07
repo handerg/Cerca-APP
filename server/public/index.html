@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cerca — Panel del Servidor</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --ink: #111111;
+      --muted: #6b7280;
+      --accent: #ffe600;
+      --green: #00c46b;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    header {
+      background: var(--ink);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: var(--accent); color: var(--ink);
+      display: grid; place-items: center;
+      font-weight: 900; font-size: 20px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .brand small { color: #9ca3af; font-size: 12px; display: block; }
+    .urls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .admin-auth { display: grid; gap: 4px; }
+    .admin-auth form { display: flex; gap: 8px; }
+    .admin-auth input { width: 210px; }
+    .admin-auth button { white-space: nowrap; }
+    .admin-auth .msg { color: #d1d5db; min-height: 0; }
+    .admin-auth .msg.err { color: #fca5a5; }
+    .pill {
+      background: #232323; border: 1px solid #333; color: var(--accent);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      font-family: Consolas, monospace;
+    }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 20px 40px; display: grid; gap: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--card); border-radius: 20px; padding: 22px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--border);
+    }
+    h2 { margin: 0 0 14px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .money { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .money.pos { color: var(--green); }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.wait { background: #fef9c3; color: #854d0e; }
+    .badge.topup { background: #e0f2fe; color: #075985; }
+    form { display: grid; gap: 10px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input, select, button {
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--ink); }
+    button {
+      background: var(--ink); color: #fff; font-weight: 700; cursor: pointer;
+      border: none; transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.accent { background: var(--accent); color: var(--ink); }
+    .msg { font-size: 13px; margin-top: 4px; min-height: 18px; }
+    .msg.ok { color: var(--green); }
+    .msg.err { color: #dc2626; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">C</div>
+      <div>
+        <h1>Cerca — Servidor Central</h1>
+        <small>Sincronización de saldos y verificación Ed25519 en tiempo real</small>
+      </div>
+    </div>
+    <div class="urls" id="urls"></div>
+    <div class="admin-auth">
+      <form id="adminKeyForm">
+        <input id="adminKey" type="password" autocomplete="current-password" placeholder="Clave de administrador" />
+        <button type="submit">Conectar panel</button>
+      </form>
+      <div id="adminAuthMsg" class="msg"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2>Recargar saldo a usuario</h2>
+        <form id="topupForm">
+          <select id="topupUser" required></select>
+          <div class="row">
+            <input id="topupAmount" type="number" step="0.01" min="0.01" placeholder="Monto ($)" required />
+            <input id="topupConcept" type="text" placeholder="Concepto (ej. Pago Móvil)" value="Recarga confirmada" />
+          </div>
+          <button type="submit" class="accent">Acreditar saldo</button>
+          <div id="topupMsg" class="msg"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Crear usuario</h2>
+        <form id="userForm">
+          <div class="row">
+            <input id="uCedula" type="text" placeholder="Cédula (ej. V-20.111.222)" required />
+            <input id="uPin" type="password" placeholder="PIN (4+ dígitos)" value="1234" required />
+          </div>
+          <div class="row">
+            <input id="uName" type="text" placeholder="Nombre completo" required />
+            <input id="uBalance" type="number" step="0.01" min="0" placeholder="Saldo inicial ($)" value="25" />
+          </div>
+          <button type="submit">Registrar usuario</button>
+          <div id="userMsg" class="msg"></div>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>
+        <span>Usuarios registrados</span>
+        <button onclick="refresh()" style="padding:6px 12px;font-size:12px;">Actualizar</button>
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Cédula</th>
+            <th>Llave Ed25519</th>
+            <th>Última sincronización</th>
+            <th>Saldo</th>
+          </tr>
+        </thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Libro de transacciones sincronizadas</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Origen</th>
+            <th>Destino</th>
+            <th>Concepto</th>
+            <th>Firma</th>
+            <th>Monto</th>
+          </tr>
+        </thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    let adminKey = sessionStorage.getItem('cercaAdminKey') || '';
+    document.getElementById('adminKey').value = adminKey;
+
+    function adminFetch(url, options = {}) {
+      const headers = { ...options.headers };
+      if (adminKey) headers.Authorization = `Bearer ${adminKey}`;
+      return fetch(url, { ...options, headers });
+    }
+
+    function showAdminMessage(message, isError = false) {
+      const el = document.getElementById('adminAuthMsg');
+      el.textContent = message;
+      el.className = `msg${isError ? ' err' : ' ok'}`;
+    }
+
+    document.getElementById('adminKeyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      adminKey = document.getElementById('adminKey').value.trim();
+      sessionStorage.setItem('cercaAdminKey', adminKey);
+      await refresh();
+    });
+
+    async function refresh() {
+      const res = await adminFetch('/api/admin/state');
+      const data = await res.json();
+      if (!res.ok) {
+        showAdminMessage(data.error || 'No se pudo cargar el panel.', true);
+        return;
+      }
+      showAdminMessage('Panel conectado.');
+
+      const urlsEl = document.getElementById('urls');
+      urlsEl.innerHTML = data.lanAddresses.length
+        ? data.lanAddresses.map(a => `<span class="pill">${a.url}</span>`).join('')
+        : `<span class="pill">http://localhost:${data.port}</span>`;
+
+      const select = document.getElementById('topupUser');
+      const prevVal = select.value;
+      select.innerHTML = data.users
+        .map(u => `<option value="${u.cedula}">${u.name} (${u.cedula}) — $${u.balance.toFixed(2)}</option>`)
+        .join('');
+      if (prevVal) select.value = prevVal;
+
+      document.getElementById('usersBody').innerHTML = data.users.map(u => `
+        <tr>
+          <td><strong>${u.name}</strong></td>
+          <td><code>${u.cedula}</code></td>
+          <td>${u.hasPublicKey ? `<span class="badge ok">Vinculada</span>` : `<span class="badge wait">Sin vincular</span>`}</td>
+          <td class="muted">${new Date(u.lastSyncAt).toLocaleString()}</td>
+          <td class="money">$ ${u.balance.toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('txBody').innerHTML = data.transactions.length
+        ? data.transactions.map(t => `
+          <tr>
+            <td><code style="font-size:12px">${t.txId}</code></td>
+            <td>${t.fromName || t.fromUser}</td>
+            <td>${t.toName || t.toUser || 'Externo'}</td>
+            <td>${t.concept || '-'}</td>
+            <td>${t.type === 'topup'
+              ? '<span class="badge topup">Recarga</span>'
+              : '<span class="badge ok">Ed25519 OK</span>'}</td>
+            <td class="money pos">$ ${Number(t.amount).toFixed(2)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" class="muted">Sin transacciones aún.</td></tr>';
+    }
+
+    document.getElementById('topupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('topupMsg');
+      msg.textContent = '';
+      const res = await adminFetch('/api/admin/topup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cedula: document.getElementById('topupUser').value,
+          amount: Number(document.getElementById('topupAmount').value),
+          concept: document.getElementById('topupConcept').value,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.className = 'msg ok';
+        msg.textContent = `Saldo actualizado: $${data.user.balance.toFixed(2)}`;
+        document.getElementById('topupAmount').value = '';
+        refresh();
+      } else {
+        msg.className = 'msg err';
+        msg.textContent = data.error || 'Error';
+      }
+    });
+
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('userMsg');
+      msg.textContent = '';
+      const res = await adminFetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cedula: document.getElementById('uCedula').value,
+          name: document.getElementById('uName').value,
+          pin: document.getElementById('uPin').value,
+          balance: Number(document.getElementById('uBalance').value || 0),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.className = 'msg ok';
+        msg.textContent = `Usuario ${data.user.name} creado.`;
+        document.getElementById('uCedula').value = '';
+        document.getElementById('uName').value = '';
+        refresh();
+      } else {
+        msg.className = 'msg err';
+        msg.textContent = data.error || 'Error';
+      }
+    });
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>

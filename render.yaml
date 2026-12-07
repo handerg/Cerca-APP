@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: cerca-server
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_KEY_REQUIRED
+        value: "true"
+      - key: ADMIN_KEY
+        sync: false
