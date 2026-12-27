@@ -3,10 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const os = require('node:os');
+const { spawn } = require('node:child_process');
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 const ADMIN_KEY_REQUIRED = process.env.ADMIN_KEY_REQUIRED === 'true';
+const GITHUB_WEBHOOK_SECRET = process.env.GITHUB_WEBHOOK_SECRET || '';
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 const PUBLIC_HTML = path.join(__dirname, 'public', 'index.html');
@@ -435,6 +437,62 @@ const server = http.createServer(async (req, res) => {
         time: new Date().toISOString(),
         usersCount: Object.keys(db.users).length,
       });
+    }
+
+    // GitHub Webhook auto-deploy (HMAC-SHA256 verified)
+    if (req.method === 'POST' && pathname === '/api/deploy/webhook') {
+      if (!GITHUB_WEBHOOK_SECRET) {
+        return sendJson(res, 503, { error: 'Webhook no configurado.' });
+      }
+      const rawBuf = await new Promise((resolve, reject) => {
+        const chunks = [];
+        let size = 0;
+        req.on('data', (c) => {
+          size += c.length;
+          if (size > 2e6) {
+            reject(new Error('Payload too large'));
+            req.destroy();
+            return;
+          }
+          chunks.push(c);
+        });
+        req.on('end', () => resolve(Buffer.concat(chunks)));
+        req.on('error', reject);
+      });
+
+      const sigHeader = String(req.headers['x-hub-signature-256'] || '');
+      const expected = 'sha256=' + crypto
+        .createHmac('sha256', GITHUB_WEBHOOK_SECRET)
+        .update(rawBuf)
+        .digest('hex');
+      const sigBuf = Buffer.from(sigHeader);
+      const expBuf = Buffer.from(expected);
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        return sendJson(res, 401, { error: 'Firma de webhook inválida.' });
+      }
+
+      const event = String(req.headers['x-github-event'] || '');
+      if (event === 'ping') {
+        return sendJson(res, 200, { ok: true, pong: true });
+      }
+      if (event !== 'push') {
+        return sendJson(res, 200, { ok: true, ignored: event });
+      }
+
+      let payload = {};
+      try {
+        payload = JSON.parse(rawBuf.toString('utf8'));
+      } catch {}
+      if (payload.ref && payload.ref !== 'refs/heads/main') {
+        return sendJson(res, 200, { ok: true, ignoredRef: payload.ref });
+      }
+
+      const child = spawn('sudo', ['-n', '/opt/cerca-server/auto-deploy.sh'], {
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+      return sendJson(res, 202, { ok: true, deploying: true });
     }
 
     // App version metadata for auto-updates
