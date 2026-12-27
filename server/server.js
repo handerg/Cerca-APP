@@ -487,12 +487,17 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, ignoredRef: payload.ref });
       }
 
-      const child = spawn('sudo', ['-n', '/opt/cerca-server/auto-deploy.sh'], {
+      const repoName = String(payload.repository?.full_name || '').toLowerCase();
+      const deployScript = repoName === 'handerg/qubit'
+        ? '/usr/local/bin/qubit-autodeploy.sh'
+        : '/opt/cerca-server/auto-deploy.sh';
+
+      const child = spawn('sudo', ['-n', deployScript], {
         detached: true,
         stdio: 'ignore',
       });
       child.unref();
-      return sendJson(res, 202, { ok: true, deploying: true });
+      return sendJson(res, 202, { ok: true, deploying: true, repo: repoName || 'handerg/cerca-app' });
     }
 
     // App version metadata for auto-updates
