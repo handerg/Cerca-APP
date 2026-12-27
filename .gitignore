@@ -34,6 +34,7 @@ migrate_working_dir/
 /coverage/
 /server/data/db.json
 /server/data/db.json.tmp
+/server/public/releases/*.apk
 
 # Symbolication related
 app.*.symbols

@@ -61,6 +61,7 @@ class NfcHceService {
   }
 
   static Future<bool> startReader({
+    required String account,
     required void Function(String payload) onTokenReceived,
     void Function(String message)? onError,
   }) async {
@@ -68,7 +69,9 @@ class NfcHceService {
     _onTokenReceived = onTokenReceived;
     _onReaderError = onError;
     try {
-      final result = await _channel.invokeMethod<bool>('startReader');
+      final result = await _channel.invokeMethod<bool>('startReader', {
+        'account': account,
+      });
       return result ?? false;
     } catch (_) {
       _onTokenReceived = null;

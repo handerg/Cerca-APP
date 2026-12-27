@@ -3,300 +3,1372 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cerca — Panel del Servidor</title>
+  <title>Cerca — Administración</title>
+  <link rel="icon" type="image/png" href="/assets/cerca-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f5f6f8;
-      --card: #ffffff;
-      --ink: #111111;
-      --muted: #6b7280;
-      --accent: #ffe600;
-      --green: #00c46b;
-      --border: #e5e7eb;
+      --bg: #F6F6F7;
+      --surface: #FFFFFF;
+      --surface-2: #F4F4F5;
+      --ink: #0A0A0A;
+      --muted: #71717A;
+      --border: #E4E4E7;
+      --green: #16A34A;
+      --green-soft: #DCFCE7;
+      --red: #DC2626;
+      --red-soft: #FEE2E2;
+      --amber: #B45309;
+      --amber-soft: #FEF3C7;
+      --blue: #2563EB;
+      --blue-soft: #DBEAFE;
     }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--ink); }
-    header {
+
+    [data-theme="dark"] {
+      --bg: #0A0A0A;
+      --surface: #141416;
+      --surface-2: #1E1E22;
+      --ink: #FAFAFA;
+      --muted: #A1A1AA;
+      --border: #27272A;
+      --green-soft: rgba(22, 163, 74, 0.18);
+      --red-soft: rgba(220, 38, 38, 0.18);
+      --amber-soft: rgba(217, 119, 6, 0.18);
+      --blue-soft: rgba(37, 99, 235, 0.2);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar {
+      width: 248px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 10px 22px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: #0A0A0A;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+    }
+    .brand strong { font-size: 18px; font-weight: 900; letter-spacing: -0.5px; display: block; line-height: 1.1; }
+    .brand span { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    .nav-group { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 11px 13px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .nav-btn.active {
       background: var(--ink);
-      color: #fff;
-      padding: 18px 28px;
+      color: var(--bg);
+    }
+    .nav-count {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .nav-btn.active .nav-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: inherit;
+    }
+
+    .sidebar-foot {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .dot-live {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px var(--green-soft);
+    }
+    .foot-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 10px;
+    }
+    .foot-link:hover { background: var(--surface-2); color: var(--ink); }
+
+    /* ================= MAIN ================= */
+    .main-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 14px;
       flex-wrap: wrap;
-      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: var(--accent); color: var(--ink);
-      display: grid; place-items: center;
-      font-weight: 900; font-size: 20px;
+    .topbar-left h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
     }
-    .brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-    .brand small { color: #9ca3af; font-size: 12px; display: block; }
-    .urls { display: flex; gap: 8px; flex-wrap: wrap; }
-    .admin-auth { display: grid; gap: 4px; }
-    .admin-auth form { display: flex; gap: 8px; }
-    .admin-auth input { width: 210px; }
-    .admin-auth button { white-space: nowrap; }
-    .admin-auth .msg { color: #d1d5db; min-height: 0; }
-    .admin-auth .msg.err { color: #fca5a5; }
-    .pill {
-      background: #232323; border: 1px solid #333; color: var(--accent);
-      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      font-family: Consolas, monospace;
+    .topbar-left small { color: var(--muted); font-size: 12px; }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    main { max-width: 1120px; margin: 24px auto; padding: 0 20px 40px; display: grid; gap: 20px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-    .card {
-      background: var(--card); border-radius: 20px; padding: 22px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--border);
+
+    .content {
+      padding: 26px 28px 48px;
+      max-width: 1240px;
+      width: 100%;
     }
-    h2 { margin: 0 0 14px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-    .money { font-weight: 800; font-variant-numeric: tabular-nums; }
-    .money.pos { color: var(--green); }
-    .badge {
-      display: inline-block; padding: 3px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700;
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.15s, background 0.15s;
     }
-    .badge.ok { background: #dcfce7; color: #166534; }
-    .badge.wait { background: #fef9c3; color: #854d0e; }
-    .badge.topup { background: #e0f2fe; color: #075985; }
-    form { display: grid; gap: 10px; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    input, select, button {
-      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
-      font-size: 14px; outline: none;
+    .btn:hover { background: var(--surface-2); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .btn-primary:hover { opacity: 0.88; background: var(--ink); }
+    .btn-danger { color: var(--red); border-color: var(--border); }
+    .btn-danger:hover { background: var(--red-soft); border-color: transparent; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+    input, select {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      outline: none;
+      width: 100%;
     }
     input:focus, select:focus { border-color: var(--ink); }
-    button {
-      background: var(--ink); color: #fff; font-weight: 700; cursor: pointer;
-      border: none; transition: opacity 0.15s;
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
     }
-    button:hover { opacity: 0.9; }
-    button.accent { background: var(--accent); color: var(--ink); }
-    .msg { font-size: 13px; margin-top: 4px; min-height: 18px; }
-    .msg.ok { color: var(--green); }
-    .msg.err { color: #dc2626; }
-    .muted { color: var(--muted); font-size: 12px; }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Cards & Grids */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .card-head h2 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .card-head small { color: var(--muted); font-size: 12px; display: block; font-weight: 500; }
+
+    /* Activity Chart */
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 165px;
+      padding-top: 12px;
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar-stack {
+      width: 100%;
+      max-width: 38px;
+      border-radius: 8px 8px 4px 4px;
+      background: var(--ink);
+      min-height: 6px;
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+      position: relative;
+    }
+    .bar-stack:hover { opacity: 0.8; }
+    .bar-val { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .bar-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 13px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-2); }
+
+    .user-cell { display: flex; align-items: center; gap: 11px; }
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .money { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .money.pos { color: var(--green); }
+    .money.neg { color: var(--red); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.ok { background: var(--green-soft); color: var(--green); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); }
+    .badge.info { background: var(--blue-soft); color: var(--blue); }
+    .badge.danger { background: var(--red-soft); color: var(--red); }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-input { max-width: 280px; }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .form-grid { display: grid; gap: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label.field-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+
+    .actions-cell { display: flex; gap: 6px; }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--ink);
+      color: var(--bg);
+      padding: 12px 16px;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      animation: fadeIn 0.2s ease;
+    }
+    .toast.err { background: var(--red); color: #fff; }
+
+    /* Mobile bottom nav / responsive */
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      body { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 16px;
+      }
+      .nav-group { flex-direction: row; overflow-x: auto; }
+      .nav-btn { width: auto; white-space: nowrap; }
+      .sidebar-foot { display: none; }
+      .content { padding: 18px 16px 36px; }
+      .topbar { padding: 14px 16px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="logo">C</div>
-      <div>
-        <h1>Cerca — Servidor Central</h1>
-        <small>Sincronización de saldos y verificación Ed25519 en tiempo real</small>
+  <aside class="sidebar">
+    <div>
+      <a class="brand" href="/">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><path d="M16.5 7.5a7 7 0 1 0 0 9"/><path d="M14.2 9.8a3.8 3.8 0 1 0 0 4.4"/></svg>
+        </div>
+        <div>
+          <strong>Cerca</strong>
+          <span>Panel Admin</span>
+        </div>
+      </a>
+
+      <div class="nav-group">
+        <button class="nav-btn active" data-view="overview">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          Resumen
+        </button>
+        <button class="nav-btn" data-view="users">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Usuarios
+          <span class="nav-count" id="nav-users-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="requests">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Solicitudes
+          <span class="nav-count" id="nav-req-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="transactions">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Movimientos
+          <span class="nav-count" id="nav-tx-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="releases">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          App &amp; Red
+        </button>
       </div>
     </div>
-    <div class="urls" id="urls"></div>
-    <div class="admin-auth">
-      <form id="adminKeyForm">
-        <input id="adminKey" type="password" autocomplete="current-password" placeholder="Clave de administrador" />
-        <button type="submit">Conectar panel</button>
-      </form>
-      <div id="adminAuthMsg" class="msg"></div>
-    </div>
-  </header>
 
-  <main>
-    <div class="grid">
-      <section class="card">
-        <h2>Recargar saldo a usuario</h2>
-        <form id="topupForm">
-          <select id="topupUser" required></select>
-          <div class="row">
-            <input id="topupAmount" type="number" step="0.01" min="0.01" placeholder="Monto ($)" required />
-            <input id="topupConcept" type="text" placeholder="Concepto (ej. Pago Móvil)" value="Recarga confirmada" />
+    <div class="sidebar-foot">
+      <div class="status-chip">
+        <span class="dot-live"></span>
+        <span id="sidebar-uptime">Servidor activo</span>
+      </div>
+      <a class="foot-link" href="/" target="_blank">
+        <span>Ver página web</span>
+        <span>↗</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Resumen general</h1>
+        <small id="last-updated">Conectando con el servidor...</small>
+      </div>
+      <div class="topbar-right">
+        <button class="btn" id="theme-toggle" title="Cambiar tema">Tema oscuro</button>
+        <button class="btn" id="auto-refresh-btn">Auto: ON</button>
+        <button class="btn" id="auth-btn">Clave Admin</button>
+        <button class="btn btn-primary" onclick="openCreateUserModal()">+ Nuevo usuario</button>
+        <button class="btn" onclick="refresh(true)">↻ Actualizar</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== VIEW: OVERVIEW ==================== -->
+      <section class="view active" id="view-overview">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label"><span>Liquidez en cuentas</span></div>
+            <div class="kpi-val" id="kpi-balance">$0.00</div>
+            <div class="kpi-sub">Suma total de saldos</div>
           </div>
-          <button type="submit" class="accent">Acreditar saldo</button>
-          <div id="topupMsg" class="msg"></div>
-        </form>
+          <div class="kpi">
+            <div class="kpi-label"><span>Cuentas registradas</span></div>
+            <div class="kpi-val" id="kpi-users">0</div>
+            <div class="kpi-sub" id="kpi-linked">0 teléfonos vinculados</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label"><span>Volumen en pagos</span></div>
+            <div class="kpi-val" id="kpi-payments">$0.00</div>
+            <div class="kpi-sub" id="kpi-tx-total">0 movimientos totales</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label"><span>App publicada</span></div>
+            <div class="kpi-val" id="kpi-version">—</div>
+            <div class="kpi-sub" id="kpi-version-note">Sin release</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card" style="margin-bottom:0">
+            <div class="card-head">
+              <div>
+                <h2>Actividad reciente</h2>
+                <small>Volumen diario de movimientos (últimos 7 días)</small>
+              </div>
+              <span class="badge ok" id="chart-badge">En tiempo real</span>
+            </div>
+            <div class="chart-bars" id="activity-chart"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:0">
+            <div class="card-head">
+              <div>
+                <h2>Recarga rápida</h2>
+                <small>Acredita saldo inmediato a cualquier cuenta</small>
+              </div>
+            </div>
+            <form id="quickTopupForm" class="form-grid">
+              <div>
+                <label class="field-lbl">Cuenta destino</label>
+                <select id="quickTopupUser" required></select>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label class="field-lbl">Monto ($)</label>
+                  <input id="quickTopupAmount" type="number" step="0.01" min="0.01" placeholder="10.00" required />
+                </div>
+                <div>
+                  <label class="field-lbl">Concepto</label>
+                  <input id="quickTopupConcept" type="text" value="Recarga confirmada" />
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" onclick="setQuickAmt(5)">+$5</button>
+                <button type="button" class="btn btn-sm" onclick="setQuickAmt(10)">+$10</button>
+                <button type="button" class="btn btn-sm" onclick="setQuickAmt(20)">+$20</button>
+                <button type="button" class="btn btn-sm" onclick="setQuickAmt(50)">+$50</button>
+              </div>
+              <button type="submit" class="btn btn-primary" style="padding:12px;">Acreditar saldo</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Últimos movimientos</h2>
+              <small>Pagos NFC, recargas y retiros registrados</small>
+            </div>
+            <button class="btn btn-sm" onclick="switchView('transactions')">Ver todos →</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Origen</th>
+                  <th>Destino</th>
+                  <th>Concepto</th>
+                  <th>Tipo</th>
+                  <th>Monto</th>
+                </tr>
+              </thead>
+              <tbody id="recentTxBody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
-      <section class="card">
-        <h2>Crear usuario</h2>
-        <form id="userForm">
-          <div class="row">
-            <input id="uCedula" type="text" placeholder="Cédula (ej. V-20.111.222)" required />
-            <input id="uPin" type="password" placeholder="PIN (4+ dígitos)" value="1234" required />
+      <!-- ==================== VIEW: USERS ==================== -->
+      <section class="view" id="view-users">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Gestión de cuentas</h2>
+              <small>Recarga, retira, desvincula dispositivos o restablece PINs</small>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="userSearch" class="search-input" placeholder="Buscar por nombre o cédula..." />
+              <button class="btn btn-primary" onclick="openCreateUserModal()">+ Nuevo usuario</button>
+            </div>
           </div>
-          <div class="row">
-            <input id="uName" type="text" placeholder="Nombre completo" required />
-            <input id="uBalance" type="number" step="0.01" min="0" placeholder="Saldo inicial ($)" value="25" />
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Cédula / ID</th>
+                  <th>Dispositivo</th>
+                  <th>Última actividad</th>
+                  <th>Saldo</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
           </div>
-          <button type="submit">Registrar usuario</button>
-          <div id="userMsg" class="msg"></div>
-        </form>
+        </div>
       </section>
-    </div>
 
-    <section class="card">
-      <h2>
-        <span>Usuarios registrados</span>
-        <button onclick="refresh()" style="padding:6px 12px;font-size:12px;">Actualizar</button>
-      </h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Cédula</th>
-            <th>Llave Ed25519</th>
-            <th>Última sincronización</th>
-            <th>Saldo</th>
-          </tr>
-        </thead>
-        <tbody id="usersBody"></tbody>
-      </table>
-    </section>
+      <!-- ==================== VIEW: REQUESTS ==================== -->
+      <section class="view" id="view-requests">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Solicitudes de recarga y retiro</h2>
+              <small>Aprueba o rechaza solicitudes enviadas desde la app en un clic</small>
+            </div>
+            <div class="filter-pills">
+              <button class="filter-pill active" data-req-filter="pending">Pendientes</button>
+              <button class="filter-pill" data-req-filter="all">Todas</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Usuario</th>
+                  <th>Tipo</th>
+                  <th>Monto</th>
+                  <th>Referencia / Datos bancarios</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="requestsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <section class="card">
-      <h2>Libro de transacciones sincronizadas</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Origen</th>
-            <th>Destino</th>
-            <th>Concepto</th>
-            <th>Firma</th>
-            <th>Monto</th>
-          </tr>
-        </thead>
-        <tbody id="txBody"></tbody>
-      </table>
-    </section>
-  </main>
+      <!-- ==================== VIEW: TRANSACTIONS ==================== -->
+      <section class="view" id="view-transactions">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Libro de movimientos</h2>
+              <small>Historial completo sincronizado en el servidor</small>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="txSearch" class="search-input" placeholder="Filtrar por usuario, ID o concepto..." />
+              <button class="btn" onclick="exportCsv()">⬇ Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="filter-pills" style="margin-bottom:16px;">
+            <button class="filter-pill active" data-tx-filter="all">Todos</button>
+            <button class="filter-pill" data-tx-filter="payment">Pagos NFC</button>
+            <button class="filter-pill" data-tx-filter="topup">Recargas</button>
+            <button class="filter-pill" data-tx-filter="debit">Retiros</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Fecha</th>
+                  <th>Origen</th>
+                  <th>Destino</th>
+                  <th>Concepto</th>
+                  <th>Tipo</th>
+                  <th>Monto</th>
+                </tr>
+              </thead>
+              <tbody id="txBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: RELEASES & NETWORK ==================== -->
+      <section class="view" id="view-releases">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Versión publicada de la app</h2>
+                <small>Distribución actual para Android</small>
+              </div>
+            </div>
+            <div id="release-details" style="display:grid; gap:12px; font-size:14px;"></div>
+            <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+              <a class="btn btn-primary" href="/downloads/cerca-latest.apk">Descargar APK actual</a>
+              <a class="btn" href="/" target="_blank">Abrir página pública ↗</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Red y servidor</h2>
+                <small>Direcciones detectadas en el host</small>
+              </div>
+            </div>
+            <div id="network-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
 
   <script>
     let adminKey = sessionStorage.getItem('cercaAdminKey') || '';
-    document.getElementById('adminKey').value = adminKey;
+    let stateData = { users: [], transactions: [], requests: [], stats: {}, lanAddresses: [], appVersion: null };
+    let currentView = 'overview';
+    let txFilter = 'all';
+    let reqFilter = 'pending';
+    let autoRefresh = true;
+    let refreshTimer = null;
+
+    // Theme persistence
+    const savedTheme = localStorage.getItem('cercaAdminTheme') || 'light';
+    applyTheme(savedTheme);
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('cercaAdminTheme', theme);
+      document.getElementById('theme-toggle').textContent = theme === 'dark' ? 'Tema claro' : 'Tema oscuro';
+    }
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+
+    document.getElementById('auto-refresh-btn').addEventListener('click', () => {
+      autoRefresh = !autoRefresh;
+      document.getElementById('auto-refresh-btn').textContent = autoRefresh ? 'Auto: ON' : 'Auto: OFF';
+      toast(autoRefresh ? 'Actualización automática activada' : 'Actualización automática pausada');
+    });
+
+    document.getElementById('auth-btn').addEventListener('click', openAdminKeyModal);
+
+    // Navigation
+    const viewTitles = {
+      overview: 'Resumen general',
+      users: 'Usuarios registrados',
+      requests: 'Solicitudes de recarga y retiro',
+      transactions: 'Libro de movimientos',
+      releases: 'App & Red del servidor',
+    };
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.view').forEach((el) => el.classList.remove('active'));
+      document.getElementById('view-' + view).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      document.getElementById('page-title').textContent = viewTitles[view] || 'Panel Admin';
+    }
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    // Toast notifications
+    function toast(msg, isError = false) {
+      const el = document.createElement('div');
+      el.className = 'toast' + (isError ? ' err' : '');
+      el.textContent = msg;
+      document.getElementById('toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    // Modal helper
+    const backdrop = document.getElementById('modalBackdrop');
+    const modalBox = document.getElementById('modalContent');
+    function openModal(html) {
+      modalBox.innerHTML = html;
+      backdrop.classList.add('open');
+    }
+    function closeModal() {
+      backdrop.classList.remove('open');
+    }
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
 
     function adminFetch(url, options = {}) {
-      const headers = { ...options.headers };
+      const headers = { ...(options.headers || {}) };
       if (adminKey) headers.Authorization = `Bearer ${adminKey}`;
       return fetch(url, { ...options, headers });
     }
 
-    function showAdminMessage(message, isError = false) {
-      const el = document.getElementById('adminAuthMsg');
-      el.textContent = message;
-      el.className = `msg${isError ? ' err' : ' ok'}`;
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
-    document.getElementById('adminKeyForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      adminKey = document.getElementById('adminKey').value.trim();
-      sessionStorage.setItem('cercaAdminKey', adminKey);
-      await refresh();
-    });
+    function initials(name) {
+      const parts = String(name || 'C').trim().split(/\s+/);
+      return parts.length >= 2
+        ? (parts[0][0] + parts[1][0]).toUpperCase()
+        : parts[0].slice(0, 2).toUpperCase();
+    }
 
-    async function refresh() {
-      const res = await adminFetch('/api/admin/state');
-      const data = await res.json();
-      if (!res.ok) {
-        showAdminMessage(data.error || 'No se pudo cargar el panel.', true);
-        return;
+    function formatUptime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      if (h > 24) return `Activo ${Math.floor(h / 24)}d ${h % 24}h`;
+      if (h > 0) return `Activo ${h}h ${m}m`;
+      return `Activo ${m}m`;
+    }
+
+    function formatDate(ts) {
+      if (!ts) return '—';
+      return new Date(ts).toLocaleString('es-VE', {
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function txBadge(t) {
+      if (t.type === 'topup') return '<span class="badge info">Recarga</span>';
+      if (t.type === 'debit') return '<span class="badge danger">Retiro</span>';
+      return '<span class="badge ok">Pago NFC</span>';
+    }
+
+    function setQuickAmt(v) {
+      document.getElementById('quickTopupAmount').value = v.toFixed(2);
+    }
+
+    async function refresh(manual = false) {
+      try {
+        const res = await adminFetch('/api/admin/state');
+        const data = await res.json();
+        if (res.status === 401) {
+          openAdminKeyModal(true);
+          return;
+        }
+        if (!res.ok) {
+          toast(data.error || 'Error cargando el panel', true);
+          return;
+        }
+        stateData = data;
+        renderAll();
+        document.getElementById('last-updated').textContent =
+          'Actualizado a las ' + new Date().toLocaleTimeString();
+        if (manual) toast('Datos actualizados');
+      } catch (e) {
+        document.getElementById('last-updated').textContent = 'Sin conexión con el servidor';
       }
-      showAdminMessage('Panel conectado.');
+    }
 
-      const urlsEl = document.getElementById('urls');
-      urlsEl.innerHTML = data.lanAddresses.length
-        ? data.lanAddresses.map(a => `<span class="pill">${a.url}</span>`).join('')
-        : `<span class="pill">http://localhost:${data.port}</span>`;
+    function renderAll() {
+      const { users, transactions, requests = [], stats, appVersion, lanAddresses, port } = stateData;
 
-      const select = document.getElementById('topupUser');
-      const prevVal = select.value;
-      select.innerHTML = data.users
-        .map(u => `<option value="${u.cedula}">${u.name} (${u.cedula}) — $${u.balance.toFixed(2)}</option>`)
-        .join('');
-      if (prevVal) select.value = prevVal;
+      document.getElementById('nav-users-count').textContent = users.length;
+      document.getElementById('nav-tx-count').textContent = transactions.length;
+      const pendingReqs = requests.filter((r) => r.status === 'pending').length;
+      const reqCountEl = document.getElementById('nav-req-count');
+      reqCountEl.textContent = pendingReqs;
+      reqCountEl.style.background = pendingReqs > 0 ? 'var(--red)' : '';
+      reqCountEl.style.color = pendingReqs > 0 ? '#fff' : '';
+      document.getElementById('sidebar-uptime').textContent = formatUptime(stats.uptimeSeconds || 0);
 
-      document.getElementById('usersBody').innerHTML = data.users.map(u => `
-        <tr>
-          <td><strong>${u.name}</strong></td>
-          <td><code>${u.cedula}</code></td>
-          <td>${u.hasPublicKey ? `<span class="badge ok">Vinculada</span>` : `<span class="badge wait">Sin vincular</span>`}</td>
-          <td class="muted">${new Date(u.lastSyncAt).toLocaleString()}</td>
-          <td class="money">$ ${u.balance.toFixed(2)}</td>
-        </tr>
-      `).join('');
+      // KPIs
+      document.getElementById('kpi-balance').textContent = '$' + Number(stats.totalBalance || 0).toFixed(2);
+      document.getElementById('kpi-users').textContent = stats.usersCount || users.length;
+      document.getElementById('kpi-linked').textContent = `${stats.linkedDevicesCount || 0} teléfonos vinculados`;
+      document.getElementById('kpi-payments').textContent = '$' + Number(stats.paymentsVolume || 0).toFixed(2);
+      document.getElementById('kpi-tx-total').textContent = `${stats.txCount || transactions.length} movimientos totales`;
+      document.getElementById('kpi-version').textContent = appVersion ? `v${appVersion.versionName}` : '—';
+      document.getElementById('kpi-version-note').textContent = appVersion
+        ? (appVersion.apkSize ? `${(appVersion.apkSize / (1024 * 1024)).toFixed(1)} MB · Build ${appVersion.versionCode}` : `Build ${appVersion.versionCode}`)
+        : 'Sin versión publicada';
 
-      document.getElementById('txBody').innerHTML = data.transactions.length
-        ? data.transactions.map(t => `
+      // Quick topup select
+      const sel = document.getElementById('quickTopupUser');
+      const prev = sel.value;
+      sel.innerHTML = users.map((u) =>
+        `<option value="${esc(u.cedula)}">${esc(u.name)} (${esc(u.cedula)}) — $${Number(u.balance).toFixed(2)}</option>`
+      ).join('');
+      if (prev && users.some((u) => u.cedula === prev)) sel.value = prev;
+
+      renderChart(transactions);
+      renderRecentTx(transactions);
+      renderUsers();
+      renderRequests();
+      renderTransactions();
+      renderReleases(appVersion, lanAddresses, port);
+    }
+
+    function renderRequests() {
+      const list = (stateData.requests || []).filter((r) =>
+        reqFilter === 'all' ? true : r.status === 'pending'
+      );
+      document.getElementById('requestsBody').innerHTML = list.length
+        ? list.map((r) => {
+            const isTopup = r.type === 'topup';
+            const detail = isTopup
+              ? `Ref: <code>${esc(r.reference || '—')}</code>${r.bank ? ' · ' + esc(r.bank) : ''}`
+              : `${esc(r.bank || '—')} · ${esc(r.phone || r.accountNumber || '')}`;
+            const statusBadge = r.status === 'approved'
+              ? '<span class="badge ok">Aprobada</span>'
+              : r.status === 'rejected'
+                ? '<span class="badge danger">Rechazada</span>'
+                : '<span class="badge warn">Pendiente</span>';
+            return `
+              <tr>
+                <td style="color:var(--muted)">${formatDate(r.createdAtMs || r.createdAt)}</td>
+                <td><strong>${esc(r.userName)}</strong><div style="font-size:11px;color:var(--muted)">${esc(r.cedula)}</div></td>
+                <td>${isTopup ? '<span class="badge info">Recarga</span>' : '<span class="badge danger">Retiro</span>'}</td>
+                <td class="money ${isTopup ? 'pos' : 'neg'}">$${Number(r.amount).toFixed(2)}</td>
+                <td>${detail}${r.note ? `<div style="font-size:11px;color:var(--muted)">${esc(r.note)}</div>` : ''}</td>
+                <td>${statusBadge}</td>
+                <td>
+                  ${r.status === 'pending'
+                    ? `<div class="actions-cell">
+                        <button class="btn btn-sm btn-primary" onclick="resolveRequest('${esc(r.id)}','approve')">✓ Aprobar</button>
+                        <button class="btn btn-sm btn-danger" onclick="resolveRequest('${esc(r.id)}','reject')">✕ Rechazar</button>
+                      </div>`
+                    : `<span style="font-size:12px;color:var(--muted)">${esc(r.adminNote || 'Procesada')}</span>`}
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="7" style="color:var(--muted)">No hay solicitudes en esta vista.</td></tr>';
+    }
+
+    async function resolveRequest(requestId, action) {
+      const label = action === 'approve' ? 'aprobar' : 'rechazar';
+      if (!confirm(`¿Seguro que deseas ${label} esta solicitud?`)) return;
+      const res = await adminFetch('/api/admin/requests/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || 'No se pudo procesar la solicitud', true);
+      toast(action === 'approve' ? 'Solicitud aprobada y saldo actualizado' : 'Solicitud rechazada');
+      refresh();
+    }
+
+    function renderChart(transactions) {
+      const days = [];
+      const now = new Date();
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const lbl = d.toLocaleDateString('es-VE', { weekday: 'short' }).replace('.', '');
+        days.push({ key, lbl, total: 0 });
+      }
+      transactions.forEach((t) => {
+        const k = new Date(t.timestamp || 0).toISOString().slice(0, 10);
+        const found = days.find((d) => d.key === k);
+        if (found) found.total += Number(t.amount || 0);
+      });
+      const maxVal = Math.max(10, ...days.map((d) => d.total));
+      document.getElementById('activity-chart').innerHTML = days.map((d) => {
+        const pct = Math.max(6, Math.round((d.total / maxVal) * 100));
+        return `
+          <div class="bar-col" title="${d.key}: $${d.total.toFixed(2)}">
+            <span class="bar-val">${d.total > 0 ? '$' + Math.round(d.total) : ''}</span>
+            <div class="bar-stack" style="height:${pct}%;"></div>
+            <span class="bar-lbl">${d.lbl}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRecentTx(transactions) {
+      const slice = transactions.slice(0, 7);
+      document.getElementById('recentTxBody').innerHTML = slice.length
+        ? slice.map((t) => `
           <tr>
-            <td><code style="font-size:12px">${t.txId}</code></td>
-            <td>${t.fromName || t.fromUser}</td>
-            <td>${t.toName || t.toUser || 'Externo'}</td>
-            <td>${t.concept || '-'}</td>
-            <td>${t.type === 'topup'
-              ? '<span class="badge topup">Recarga</span>'
-              : '<span class="badge ok">Ed25519 OK</span>'}</td>
-            <td class="money pos">$ ${Number(t.amount).toFixed(2)}</td>
+            <td style="color:var(--muted)">${formatDate(t.timestamp)}</td>
+            <td><strong>${esc(t.fromName || t.fromUser)}</strong></td>
+            <td>${esc(t.toName || t.toUser || 'Externo')}</td>
+            <td style="color:var(--muted)">${esc(t.concept || '—')}</td>
+            <td>${txBadge(t)}</td>
+            <td class="money ${t.type === 'debit' ? 'neg' : 'pos'}">${t.type === 'debit' ? '-' : '+'}$${Number(t.amount).toFixed(2)}</td>
           </tr>
         `).join('')
-        : '<tr><td colspan="6" class="muted">Sin transacciones aún.</td></tr>';
+        : '<tr><td colspan="6" style="color:var(--muted)">Sin movimientos todavía.</td></tr>';
     }
 
-    document.getElementById('topupForm').addEventListener('submit', async (e) => {
+    function renderUsers() {
+      const q = (document.getElementById('userSearch').value || '').trim().toLowerCase();
+      const filtered = stateData.users.filter((u) =>
+        !q || u.name.toLowerCase().includes(q) || u.cedula.toLowerCase().includes(q)
+      );
+      document.getElementById('usersBody').innerHTML = filtered.length
+        ? filtered.map((u) => `
+          <tr>
+            <td>
+              <div class="user-cell">
+                ${u.avatarBase64
+                  ? `<img src="data:image/jpeg;base64,${esc(u.avatarBase64)}" class="avatar" style="object-fit:cover" />`
+                  : `<div class="avatar">${esc(initials(u.name))}</div>`}
+                <div>
+                  <strong>${esc(u.name)}</strong>
+                  ${u.kycVerified ? ' <span class="badge ok" style="font-size:10px;padding:2px 6px;">KYC</span>' : ''}
+                  ${u.bankData && u.bankData.bank ? `<div style="font-size:11px;color:var(--muted)">${esc(u.bankData.bank)} · ${esc(u.bankData.phone || u.bankData.accountNumber || '')}</div>` : ''}
+                </div>
+              </div>
+            </td>
+            <td><code>${esc(u.cedula)}</code></td>
+            <td>${u.hasPublicKey ? '<span class="badge ok">Vinculado</span>' : '<span class="badge warn">Sin vincular</span>'}</td>
+            <td style="color:var(--muted)">${formatDate(u.lastSyncAt)}</td>
+            <td class="money">$${Number(u.balance).toFixed(2)}</td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-sm" onclick="openBalanceModal('${esc(u.cedula)}','${esc(u.name)}','topup')">+ Recargar</button>
+                <button class="btn btn-sm" onclick="openBalanceModal('${esc(u.cedula)}','${esc(u.name)}','debit')">− Retirar</button>
+                <button class="btn btn-sm" onclick="openPinModal('${esc(u.cedula)}','${esc(u.name)}')">PIN</button>
+                ${u.hasPublicKey ? `<button class="btn btn-sm" title="Desvincular teléfono" onclick="unlinkDevice('${esc(u.cedula)}','${esc(u.name)}')">Desvincular</button>` : ''}
+                <button class="btn btn-sm" onclick="filterTxByUser('${esc(u.cedula)}')">Historial</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser('${esc(u.cedula)}','${esc(u.name)}')">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" style="color:var(--muted)">No se encontraron usuarios.</td></tr>';
+    }
+
+    function renderTransactions() {
+      const q = (document.getElementById('txSearch').value || '').trim().toLowerCase();
+      const filtered = stateData.transactions.filter((t) => {
+        if (txFilter !== 'all' && t.type !== txFilter) return false;
+        if (!q) return true;
+        return [t.txId, t.fromUser, t.fromName, t.toUser, t.toName, t.concept]
+          .some((v) => String(v || '').toLowerCase().includes(q));
+      });
+      document.getElementById('txBody').innerHTML = filtered.length
+        ? filtered.map((t) => `
+          <tr>
+            <td><code style="font-size:11.5px; color:var(--muted)">${esc(t.txId)}</code></td>
+            <td style="color:var(--muted)">${formatDate(t.timestamp)}</td>
+            <td><strong>${esc(t.fromName || t.fromUser)}</strong></td>
+            <td>${esc(t.toName || t.toUser || 'Externo')}</td>
+            <td style="color:var(--muted)">${esc(t.concept || '—')}</td>
+            <td>${txBadge(t)}</td>
+            <td class="money ${t.type === 'debit' ? 'neg' : 'pos'}">${t.type === 'debit' ? '-' : '+'}$${Number(t.amount).toFixed(2)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="7" style="color:var(--muted)">No hay movimientos que coincidan.</td></tr>';
+    }
+
+    function renderReleases(v, lanAddresses, port) {
+      document.getElementById('release-details').innerHTML = v
+        ? `
+          <div><span style="color:var(--muted)">Versión:</span> <strong>v${esc(v.versionName)} (build ${esc(v.versionCode)})</strong></div>
+          <div><span style="color:var(--muted)">Notas:</span> ${esc(v.notes || '—')}</div>
+          <div><span style="color:var(--muted)">Tamaño APK:</span> <strong>${v.apkSize ? (v.apkSize / (1024 * 1024)).toFixed(1) + ' MB' : '—'}</strong></div>
+          <div><span style="color:var(--muted)">Origen descarga:</span> <code>${esc(v.downloadUrl || '/downloads/cerca-latest.apk')}</code></div>
+          <div><span style="color:var(--muted)">Publicado:</span> ${formatDate(v.updatedAt)}</div>
+        `
+        : '<div style="color:var(--muted)">Aún no se ha publicado ningún release.</div>';
+
+      const list = lanAddresses && lanAddresses.length
+        ? lanAddresses
+        : [{ iface: 'local', url: `http://localhost:${port || 3000}` }];
+      document.getElementById('network-list').innerHTML = list.map((a) => `
+        <div class="status-chip" style="justify-content:space-between;">
+          <code>${esc(a.url)}</code>
+          <span style="color:var(--muted)">${esc(a.iface)}</span>
+        </div>
+      `).join('');
+    }
+
+    function filterTxByUser(cedula) {
+      document.getElementById('txSearch').value = cedula;
+      switchView('transactions');
+      renderTransactions();
+    }
+
+    // Export CSV
+    function exportCsv() {
+      const rows = [['ID', 'Fecha', 'Origen', 'Destino', 'Concepto', 'Tipo', 'Monto']];
+      stateData.transactions.forEach((t) => {
+        rows.push([
+          t.txId,
+          new Date(t.timestamp || 0).toISOString(),
+          t.fromName || t.fromUser,
+          t.toName || t.toUser || '',
+          (t.concept || '').replace(/,/g, ' '),
+          t.type,
+          Number(t.amount).toFixed(2),
+        ]);
+      });
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cerca-movimientos-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      toast('CSV exportado');
+    }
+
+    // Quick Topup form
+    document.getElementById('quickTopupForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const msg = document.getElementById('topupMsg');
-      msg.textContent = '';
       const res = await adminFetch('/api/admin/topup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          cedula: document.getElementById('topupUser').value,
-          amount: Number(document.getElementById('topupAmount').value),
-          concept: document.getElementById('topupConcept').value,
+          cedula: document.getElementById('quickTopupUser').value,
+          amount: Number(document.getElementById('quickTopupAmount').value),
+          concept: document.getElementById('quickTopupConcept').value,
         }),
       });
       const data = await res.json();
-      if (res.ok) {
-        msg.className = 'msg ok';
-        msg.textContent = `Saldo actualizado: $${data.user.balance.toFixed(2)}`;
-        document.getElementById('topupAmount').value = '';
-        refresh();
-      } else {
-        msg.className = 'msg err';
-        msg.textContent = data.error || 'Error';
-      }
+      if (!res.ok) return toast(data.error || 'Error acreditando saldo', true);
+      document.getElementById('quickTopupAmount').value = '';
+      toast(`Saldo acreditado. Nuevo saldo: $${Number(data.user.balance).toFixed(2)}`);
+      refresh();
     });
 
-    document.getElementById('userForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('userMsg');
-      msg.textContent = '';
-      const res = await adminFetch('/api/admin/users', {
+    // Modals: Admin Key, Create User, Balance (+/-), Reset PIN
+    function openAdminKeyModal(required = false) {
+      openModal(`
+        <h3>Clave de administrador</h3>
+        <p>${required ? 'Este servidor exige clave de administrador para acceder.' : 'Configura o actualiza tu clave de sesión.'}</p>
+        <form id="modalAuthForm" class="form-grid">
+          <input id="mAdminKey" type="password" value="${esc(adminKey)}" placeholder="Pega tu ADMIN_KEY" />
+          <div class="modal-actions">
+            <button type="button" class="btn" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modalAuthForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        adminKey = document.getElementById('mAdminKey').value.trim();
+        sessionStorage.setItem('cercaAdminKey', adminKey);
+        closeModal();
+        await refresh(true);
+      });
+    }
+
+    function openCreateUserModal() {
+      openModal(`
+        <h3>Crear nueva cuenta</h3>
+        <p>Registra un usuario o comercio con saldo inicial opcional.</p>
+        <form id="modalUserForm" class="form-grid">
+          <div>
+            <label class="field-lbl">Nombre completo</label>
+            <input id="mName" type="text" placeholder="Ej. Café Central" required />
+          </div>
+          <div class="form-row">
+            <div>
+              <label class="field-lbl">Cédula / ID</label>
+              <input id="mCedula" type="text" placeholder="V-20.111.222" required />
+            </div>
+            <div>
+              <label class="field-lbl">PIN (4+ dígitos)</label>
+              <input id="mPin" type="password" value="1234" required />
+            </div>
+          </div>
+          <div>
+            <label class="field-lbl">Saldo inicial ($)</label>
+            <input id="mBalance" type="number" step="0.01" min="0" value="25.00" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Crear cuenta</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modalUserForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await adminFetch('/api/admin/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('mName').value,
+            cedula: document.getElementById('mCedula').value,
+            pin: document.getElementById('mPin').value,
+            balance: Number(document.getElementById('mBalance').value || 0),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return toast(data.error || 'No se pudo crear', true);
+        closeModal();
+        toast(`Cuenta creada: ${data.user.name}`);
+        refresh();
+      });
+    }
+
+    function openBalanceModal(cedula, name, mode) {
+      const isTopup = mode === 'topup';
+      openModal(`
+        <h3>${isTopup ? 'Recargar saldo' : 'Retirar / descontar saldo'}</h3>
+        <p>${esc(name)} (<code>${esc(cedula)}</code>)</p>
+        <form id="modalBalForm" class="form-grid">
+          <div>
+            <label class="field-lbl">Monto ($)</label>
+            <input id="mAmt" type="number" step="0.01" min="0.01" placeholder="0.00" required autofocus />
+          </div>
+          <div>
+            <label class="field-lbl">Concepto</label>
+            <input id="mConcept" type="text" value="${isTopup ? 'Recarga confirmada' : 'Retiro a cuenta bancaria'}" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary">${isTopup ? 'Acreditar' : 'Descontar'}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modalBalForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const endpoint = isTopup ? '/api/admin/topup' : '/api/admin/debit';
+        const res = await adminFetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cedula,
+            amount: Number(document.getElementById('mAmt').value),
+            concept: document.getElementById('mConcept').value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return toast(data.error || 'Operación fallida', true);
+        closeModal();
+        toast(`Nuevo saldo de ${name}: $${Number(data.user.balance).toFixed(2)}`);
+        refresh();
+      });
+    }
+
+    function openPinModal(cedula, name) {
+      openModal(`
+        <h3>Cambiar PIN</h3>
+        <p>Define un nuevo PIN de acceso para <strong>${esc(name)}</strong>.</p>
+        <form id="modalPinForm" class="form-grid">
+          <input id="mNewPin" type="password" minlength="4" placeholder="Nuevo PIN (4+ dígitos)" required autofocus />
+          <div class="modal-actions">
+            <button type="button" class="btn" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Actualizar PIN</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modalPinForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await adminFetch('/api/admin/users/reset-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cedula, pin: document.getElementById('mNewPin').value }),
+        });
+        const data = await res.json();
+        if (!res.ok) return toast(data.error || 'Error actualizando PIN', true);
+        closeModal();
+        toast(`PIN actualizado para ${name}`);
+      });
+    }
+
+    async function unlinkDevice(cedula, name) {
+      if (!confirm(`¿Desvincular el teléfono actual de ${name}? Podrá iniciar sesión desde otro equipo.`)) return;
+      const res = await adminFetch('/api/admin/users/reset-device', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          cedula: document.getElementById('uCedula').value,
-          name: document.getElementById('uName').value,
-          pin: document.getElementById('uPin').value,
-          balance: Number(document.getElementById('uBalance').value || 0),
-        }),
+        body: JSON.stringify({ cedula }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        msg.className = 'msg ok';
-        msg.textContent = `Usuario ${data.user.name} creado.`;
-        document.getElementById('uCedula').value = '';
-        document.getElementById('uName').value = '';
-        refresh();
-      } else {
-        msg.className = 'msg err';
-        msg.textContent = data.error || 'Error';
-      }
+      if (!res.ok) return toast('No se pudo desvincular', true);
+      toast(`Dispositivo desvinculado para ${name}`);
+      refresh();
+    }
+
+    async function deleteUser(cedula, name) {
+      if (!confirm(`¿Eliminar permanentemente la cuenta de ${name} (${cedula})?`)) return;
+      const res = await adminFetch(`/api/admin/users?cedula=${encodeURIComponent(cedula)}`, { method: 'DELETE' });
+      if (!res.ok) return toast('No se pudo eliminar el usuario', true);
+      toast(`Cuenta eliminada: ${name}`);
+      refresh();
+    }
+
+    // Search & Filters
+    document.getElementById('userSearch').addEventListener('input', renderUsers);
+    document.getElementById('txSearch').addEventListener('input', renderTransactions);
+    document.querySelectorAll('.filter-pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+        p.classList.add('active');
+        txFilter = p.dataset.txFilter;
+        renderTransactions();
+      });
     });
 
+    document.querySelectorAll('[data-req-filter]').forEach((p) => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('[data-req-filter]').forEach((b) => b.classList.remove('active'));
+        p.classList.add('active');
+        reqFilter = p.dataset.reqFilter;
+        renderRequests();
+      });
+    });
+
+    // Init + Auto refresh
     refresh();
-    setInterval(refresh, 5000);
+    refreshTimer = setInterval(() => {
+      if (autoRefresh) refresh(false);
+    }, 10000);
   </script>
 </body>
 </html>

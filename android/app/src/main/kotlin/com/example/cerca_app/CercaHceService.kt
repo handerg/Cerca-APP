@@ -22,7 +22,8 @@ class CercaHceService : HostApduService() {
         private val SW_OK = byteArrayOf(0x90.toByte(), 0x00)
         private val SW_NOT_FOUND = byteArrayOf(0x6A.toByte(), 0x82.toByte())
         private val SW_UNKNOWN = byteArrayOf(0x6D.toByte(), 0x00)
-        private const val CHUNK_SIZE = 200
+        private const val CHUNK_SIZE = 245
+        private const val INLINE_SELECT_MAX = 240
     }
 
     override fun processCommandApdu(commandApdu: ByteArray?, extras: Bundle?): ByteArray {
@@ -34,15 +35,17 @@ class CercaHceService : HostApduService() {
         val ins = commandApdu[1].toInt() and 0xFF
 
         // 1. SELECT AID: 00 A4 04 00 <len> <AID>
+        // Returns [lenHi, lenLo, ...inline payload up to 240B..., 0x90, 0x00]
+        // so small payloads (payment requests ~110B) complete in a single APDU!
         if (cla == 0x00 && ins == 0xA4) {
             val payload = CercaHceState.pendingPayload ?: return SW_NOT_FOUND
             val len = payload.size
+            val inlineEnd = min(INLINE_SELECT_MAX, len)
+            val inlineChunk = payload.copyOfRange(0, inlineEnd)
             return byteArrayOf(
                 ((len shr 8) and 0xFF).toByte(),
-                (len and 0xFF).toByte(),
-                SW_OK[0],
-                SW_OK[1]
-            )
+                (len and 0xFF).toByte()
+            ) + inlineChunk + SW_OK
         }
 
         // 2. GET CHUNK: 80 B0 <offsetHi> <offsetLo>

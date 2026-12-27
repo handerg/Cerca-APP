@@ -14,10 +14,10 @@ class CercaApiException implements Exception {
 }
 
 class CercaApi {
-  static const String defaultServerUrl = 'http://192.168.1.7:3000';
+  static const String defaultServerUrl = 'https://servidor.tailf02f09.ts.net:8443';
   static const Duration _timeout = Duration(seconds: 6);
 
-  String _cleanUrl(String baseUrl) {
+  static String normalizeServerUrl(String baseUrl) {
     final trimmed = baseUrl.trim();
     if (trimmed.isEmpty) return defaultServerUrl;
     final withScheme = trimmed.startsWith('http://') || trimmed.startsWith('https://')
@@ -30,7 +30,7 @@ class CercaApi {
 
   Future<bool> checkHealth(String baseUrl) async {
     try {
-      final uri = Uri.parse('${_cleanUrl(baseUrl)}/api/health');
+      final uri = Uri.parse('${normalizeServerUrl(baseUrl)}/api/health');
       final res = await http.get(uri).timeout(_timeout);
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -65,6 +65,8 @@ class CercaApi {
     required String name,
     required String pin,
     required String publicKeyBase64,
+    bool kycVerified = false,
+    String? kycDocumentName,
   }) {
     return _post(
       baseUrl: baseUrl,
@@ -74,6 +76,104 @@ class CercaApi {
         'name': name.trim(),
         'pin': pin.trim(),
         'publicKeyBase64': publicKeyBase64,
+        'kycVerified': kycVerified,
+        if (kycDocumentName != null && kycDocumentName.isNotEmpty)
+          'kycDocumentName': kycDocumentName.trim(),
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    required String baseUrl,
+    required String token,
+    String? name,
+    String? avatarBase64,
+    Map<String, String>? bankData,
+    bool? kycVerified,
+    String? kycDocumentName,
+  }) {
+    return _post(
+      baseUrl: baseUrl,
+      path: '/api/profile',
+      token: token,
+      body: {
+        if (name != null) 'name': name.trim(),
+        'avatarBase64': ?avatarBase64,
+        'bankData': ?bankData,
+        'kycVerified': ?kycVerified,
+        'kycDocumentName': ?kycDocumentName,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> changePin({
+    required String baseUrl,
+    required String token,
+    required String currentPin,
+    required String newPin,
+  }) {
+    return _post(
+      baseUrl: baseUrl,
+      path: '/api/auth/change-pin',
+      token: token,
+      body: {
+        'currentPin': currentPin.trim(),
+        'newPin': newPin.trim(),
+      },
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getRequests({
+    required String baseUrl,
+    required String token,
+  }) async {
+    try {
+      final uri = Uri.parse('${normalizeServerUrl(baseUrl)}/api/requests');
+      final res = await http.get(
+        uri,
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(_timeout);
+      final decoded = res.body.isNotEmpty
+          ? (jsonDecode(res.body) as Map<String, dynamic>)
+          : <String, dynamic>{};
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final raw = (decoded['requests'] as List<dynamic>?) ?? [];
+        return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+      throw CercaApiException(
+        (decoded['error'] as String?) ?? 'Error cargando solicitudes',
+        statusCode: res.statusCode,
+      );
+    } on CercaApiException {
+      rethrow;
+    } catch (e) {
+      throw CercaApiException('No se pudieron cargar las solicitudes: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> createRequest({
+    required String baseUrl,
+    required String token,
+    required String type,
+    required double amount,
+    String reference = '',
+    String bank = '',
+    String phone = '',
+    String accountNumber = '',
+    String note = '',
+  }) {
+    return _post(
+      baseUrl: baseUrl,
+      path: '/api/requests',
+      token: token,
+      body: {
+        'type': type,
+        'amount': amount,
+        'reference': reference.trim(),
+        'bank': bank.trim(),
+        'phone': phone.trim(),
+        'accountNumber': accountNumber.trim(),
+        'note': note.trim(),
       },
     );
   }
@@ -81,7 +181,6 @@ class CercaApi {
   Future<Map<String, dynamic>> sync({
     required String baseUrl,
     required String token,
-    required String publicKeyBase64,
     required List<Map<String, dynamic>> pendingTransactions,
   }) {
     return _post(
@@ -89,7 +188,6 @@ class CercaApi {
       path: '/api/sync',
       token: token,
       body: {
-        'publicKeyBase64': publicKeyBase64,
         'pendingTransactions': pendingTransactions,
       },
     );
@@ -102,7 +200,7 @@ class CercaApi {
     String? token,
   }) async {
     try {
-      final uri = Uri.parse('${_cleanUrl(baseUrl)}$path');
+      final uri = Uri.parse('${normalizeServerUrl(baseUrl)}$path');
       final headers = <String, String>{
         'Content-Type': 'application/json',
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
